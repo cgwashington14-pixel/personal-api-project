@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Send Templates{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Send Templates</h1>
+    <p class="page-subtitle">Select a document template and send it to a recipient for signature via email.</p>
+  </div>
+</div>
+
+<div class="templates-layout">
+
+  <!-- Template Cards -->
+  <div class="templates-grid">
+    {% for key, tmpl in template_meta.items() %}
+    <div class="template-card" data-key="{{ key }}" data-name="{{ tmpl.name }}" data-role="{{ tmpl.role }}">
+      <div class="tc-header">
+        <div class="tc-icon bg-{{ loop.cycle('blue', 'teal', 'amber', 'purple', 'red') }}">
+          <i data-lucide="{{ tmpl.icon }}"></i>
+        </div>
+        <span class="tc-use-case">{{ tmpl.use_case }}</span>
+      </div>
+      <div class="tc-body">
+        <h3 class="tc-name">{{ tmpl.name }}</h3>
+        <p class="tc-desc">{{ tmpl.description }}</p>
+        <div class="tc-scenario">
+          <i data-lucide="landmark"></i> {{ tmpl.gov_scenario }}
+        </div>
+      </div>
+      <div class="tc-footer">
+        <button class="btn btn-primary btn-sm send-btn" data-key="{{ key }}" data-name="{{ tmpl.name }}">
+          <i data-lucide="send"></i> Send for Signature
+        </button>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Send Panel -->
+  <div class="card send-panel" id="send-panel" style="display:none">
+    <div class="card-header">
+      <h2 class="card-title">Send Envelope</h2>
+      <button id="close-send-panel" class="card-close"><i data-lucide="x"></i></button>
+    </div>
+    <form id="send-form" class="form-stack">
+      <input type="hidden" name="template_key" id="send-template-key" />
+      <div class="form-group">
+        <label class="form-label">Template</label>
+        <div class="selected-display">
+          <i data-lucide="file-text"></i>
+          <span id="send-template-display">—</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="send-name">Recipient Name</label>
+        <input type="text" id="send-name" name="signer_name" class="form-input" placeholder="John Smith" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="send-email">Recipient Email</label>
+        <input type="email" id="send-email" name="signer_email" class="form-input" placeholder="john.smith@agency.gov" required />
+      </div>
+      <button type="submit" class="btn btn-primary btn-full" id="send-btn">
+        <i data-lucide="send"></i> Send Envelope
+      </button>
+    </form>
+    <div id="send-result" class="send-result" style="display:none"></div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('.send-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    const key = this.dataset.key;
+    const name = this.dataset.name;
+    document.getElementById('send-template-key').value = key;
+    document.getElementById('send-template-display').textContent = name;
+    const panel = document.getElementById('send-panel');
+    panel.style.display = 'block';
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    lucide.createIcons();
+  });
+});
+
+document.getElementById('close-send-panel').addEventListener('click', () => {
+  document.getElementById('send-panel').style.display = 'none';
+  document.getElementById('send-result').style.display = 'none';
+});
+
+document.getElementById('send-form').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const btn = document.getElementById('send-btn');
+  const resultEl = document.getElementById('send-result');
+  btn.disabled = true;
+  btn.innerHTML = '<i data-lucide="loader-2" class="spin"></i> Sending…';
+  lucide.createIcons();
+
+  const fd = new FormData(this);
+  try {
+    const resp = await fetch('/templates/send', { method: 'POST', body: fd });
+    const data = await resp.json();
+    resultEl.style.display = 'block';
+    if (data.success) {
+      resultEl.className = 'send-result success';
+      resultEl.innerHTML = `
+        <i data-lucide="check-circle"></i>
+        <div>
+          <strong>Envelope Sent!</strong><br/>
+          ${data.message}
+          ${data.envelope_id ? `<br/><span class="mono" style="font-size:12px">ID: ${data.envelope_id}</span>` : ''}
+          ${data.demo ? ' <span class="demo-badge">Demo</span>' : ''}
+        </div>`;
+    } else {
+      resultEl.className = 'send-result error';
+      resultEl.innerHTML = `<i data-lucide="x-circle"></i><div><strong>Error:</strong> ${data.error}</div>`;
+    }
+    lucide.createIcons();
+  } catch(err) {
+    resultEl.style.display = 'block';
+    resultEl.className = 'send-result error';
+    resultEl.innerHTML = `<strong>Error:</strong> ${err.message}`;
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i data-lucide="send"></i> Send Envelope';
+    lucide.createIcons();
+  }
+});
+</script>
+{% endblock %}

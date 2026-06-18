@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Reports & Analytics</h1>
+    <p class="page-subtitle">Envelope velocity, completion rates, and signature activity across your account.</p>
+  </div>
+</div>
+
+<!-- KPI Row -->
+<div class="stats-grid mb-4">
+  <div class="stat-card">
+    <div class="stat-icon bg-blue"><i data-lucide="send"></i></div>
+    <div class="stat-body">
+      <div class="stat-value">{{ stats.total }}</div>
+      <div class="stat-label">Total Envelopes</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon bg-green"><i data-lucide="check-circle"></i></div>
+    <div class="stat-body">
+      <div class="stat-value">{{ stats.completion_rate }}%</div>
+      <div class="stat-label">Completion Rate</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon bg-amber"><i data-lucide="clock"></i></div>
+    <div class="stat-body">
+      <div class="stat-value">{{ stats.sent }}</div>
+      <div class="stat-label">Awaiting Signature</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon bg-red"><i data-lucide="x-circle"></i></div>
+    <div class="stat-body">
+      <div class="stat-value">{{ stats.declined + stats.voided }}</div>
+      <div class="stat-label">Declined / Voided</div>
+    </div>
+  </div>
+</div>
+
+<div class="reports-grid">
+  <!-- Monthly trend chart -->
+  <div class="card col-span-2">
+    <div class="card-header">
+      <h2 class="card-title">Monthly Envelope Trend</h2>
+    </div>
+    <canvas id="trend-chart" height="100"></canvas>
+  </div>
+
+  <!-- Status donut -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Status Breakdown</h2>
+    </div>
+    <canvas id="status-donut" height="180"></canvas>
+    <div class="legend mt-2">
+      <div class="legend-item"><span class="dot green"></span> Completed ({{ stats.completed }})</div>
+      <div class="legend-item"><span class="dot amber"></span> Awaiting ({{ stats.sent }})</div>
+      <div class="legend-item"><span class="dot red"></span> Declined ({{ stats.declined }})</div>
+      <div class="legend-item"><span class="dot gray"></span> Voided ({{ stats.voided }})</div>
+    </div>
+  </div>
+
+  <!-- Envelope Table -->
+  <div class="card col-span-3">
+    <div class="card-header">
+      <h2 class="card-title">All Envelopes</h2>
+      <input type="text" id="envelope-search" class="search-input" placeholder="Search…" />
+    </div>
+    <div class="table-wrapper">
+      <table class="data-table" id="envelope-table">
+        <thead>
+          <tr>
+            <th>Subject</th>
+            <th>Status</th>
+            <th>Sender</th>
+            <th>Created</th>
+            <th>Last Updated</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for env in envelopes %}
+          <tr>
+            <td class="subject-cell">
+              <i data-lucide="file-text" class="row-icon"></i>
+              {{ env.get('emailSubject') or env.get('subject', 'Untitled') }}
+            </td>
+            <td><span class="status-badge status-{{ env.get('status', 'created') }}">{{ env.get('status', 'created')|title }}</span></td>
+            <td class="muted">{{ env.get('senderName', '—') }}</td>
+            <td class="muted">{{ (env.get('createdDateTime') or '')[:10] }}</td>
+            <td class="muted">{{ (env.get('statusChangedDateTime') or env.get('lastModifiedDateTime') or '')[:10] }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="empty-row">No envelopes found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+const monthly = {{ stats.monthly | tojson }};
+const labels = Object.keys(monthly);
+const completed = labels.map(k => monthly[k].completed);
+const sent = labels.map(k => monthly[k].sent);
+const other = labels.map(k => monthly[k].other);
+
+// Trend line chart
+new Chart(document.getElementById('trend-chart'), {
+  type: 'line',
+  data: {
+    labels,
+    datasets: [
+      { label: 'Completed', data: completed, borderColor: '#27AE60', backgroundColor: 'rgba(39,174,96,.1)', fill: true, tension: 0.4 },
+      { label: 'Awaiting', data: sent, borderColor: '#F39C12', backgroundColor: 'rgba(243,156,18,.1)', fill: true, tension: 0.4 },
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { position: 'bottom' } },
+    scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+  }
+});
+
+// Donut
+new Chart(document.getElementById('status-donut'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Completed', 'Awaiting', 'Declined', 'Voided'],
+    datasets: [{
+      data: [{{ stats.completed }}, {{ stats.sent }}, {{ stats.declined }}, {{ stats.voided }}],
+      backgroundColor: ['#27AE60', '#F39C12', '#E74C3C', '#BDC3C7'],
+      borderWidth: 0,
+    }]
+  },
+  options: {
+    responsive: true,
+    cutout: '70%',
+    plugins: { legend: { display: false } }
+  }
+});
+
+// Table search
+document.getElementById('envelope-search').addEventListener('input', function() {
+  const q = this.value.toLowerCase();
+  document.querySelectorAll('#envelope-table tbody tr').forEach(row => {
+    row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+});
+</script>
+{% endblock %}

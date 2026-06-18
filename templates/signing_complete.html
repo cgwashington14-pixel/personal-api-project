@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Signing Complete{% endblock %}
+{% block content %}
+<div class="completion-page">
+  {% if event == 'signing_complete' %}
+  <div class="completion-card success">
+    <div class="completion-icon"><i data-lucide="check-circle-2"></i></div>
+    <h1>Document Signed</h1>
+    <p>The envelope has been successfully signed and recorded in DocuSign.</p>
+    {% if envelope_id %}
+    <p class="muted mono">Envelope ID: {{ envelope_id }}</p>
+    {% endif %}
+  </div>
+  {% elif event == 'decline' %}
+  <div class="completion-card declined">
+    <div class="completion-icon"><i data-lucide="x-circle"></i></div>
+    <h1>Signing Declined</h1>
+    <p>The signer declined to sign the document. You can void the envelope from the Reports view.</p>
+  </div>
+  {% else %}
+  <div class="completion-card neutral">
+    <div class="completion-icon"><i data-lucide="log-out"></i></div>
+    <h1>Session Ended</h1>
+    <p>You exited the signing session. The envelope remains in its current state.</p>
+  </div>
+  {% endif %}
+  <div class="completion-actions">
+    <a href="{{ url_for('signing.index') }}" class="btn btn-primary">Sign Another Document</a>
+    <a href="{{ url_for('dashboard.index') }}" class="btn btn-ghost">Back to Dashboard</a>
+  </div>
+</div>
+{% endblock %}

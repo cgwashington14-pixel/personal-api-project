@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Maestro Workflows{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Maestro Workflows</h1>
+    <p class="page-subtitle">Automated multi-step agreement workflows — from contract intake through final execution.</p>
+  </div>
+  <div class="page-actions">
+    <span class="api-badge"><i data-lucide="git-branch"></i> Maestro API</span>
+  </div>
+</div>
+
+{% if is_demo_fallback %}
+<div class="alert alert-info mb-4">
+  <i data-lucide="info"></i>
+  <div>
+    <strong>Maestro Plan Required</strong> — The Maestro Workflow Builder API requires the Maestro add-on on your DocuSign account. The workflows below represent sample government use cases to illustrate the capability.
+    <a href="https://www.docusign.com/products/maestro" target="_blank" class="alert-link">Learn more →</a>
+  </div>
+</div>
+{% endif %}
+
+<div class="workflows-grid">
+  {% for wf in workflows %}
+  <div class="workflow-card {% if wf.status == 'paused' %}wf-paused{% endif %}">
+    <div class="wf-header">
+      <div class="wf-status-dot {{ wf.status }}"></div>
+      <div class="wf-meta">
+        <div class="wf-name">{{ wf.name }}</div>
+        <div class="wf-trigger">Trigger: {{ wf.get('triggerType', 'API') }}</div>
+      </div>
+      <span class="wf-status-badge wf-status-{{ wf.status }}">{{ wf.status|title }}</span>
+    </div>
+    <p class="wf-desc">{{ wf.description }}</p>
+    <div class="wf-stats">
+      <div class="wf-stat"><i data-lucide="layers"></i> {{ wf.steps }} steps</div>
+      <div class="wf-stat"><i data-lucide="play-circle"></i> {{ wf.instances }} instances</div>
+    </div>
+    <div class="wf-steps-visual">
+      {% for i in range(wf.steps) %}
+      <div class="step-dot {% if i == 0 %}done{% elif i == 1 %}done{% else %}pending{% endif %}"></div>
+      {% if not loop.last %}<div class="step-line"></div>{% endif %}
+      {% endfor %}
+    </div>
+    <div class="wf-actions">
+      {% if wf.status == 'active' %}
+      <button class="btn btn-primary btn-sm trigger-btn" data-id="{{ wf.id }}" data-name="{{ wf.name }}">
+        <i data-lucide="play"></i> Trigger Workflow
+      </button>
+      {% else %}
+      <button class="btn btn-ghost btn-sm" disabled>
+        <i data-lucide="pause-circle"></i> Paused
+      </button>
+      {% endif %}
+      <button class="btn btn-ghost btn-sm">
+        <i data-lucide="eye"></i> View Instances
+      </button>
+    </div>
+  </div>
+  {% else %}
+  <div class="empty-state">No workflows found.</div>
+  {% endfor %}
+</div>
+
+<!-- Maestro Capability Callout -->
+<div class="feature-callout mt-4">
+  <div class="callout-icon bg-navy"><i data-lucide="git-branch"></i></div>
+  <div class="callout-content">
+    <h3>What DocuSign Maestro automates for state agencies</h3>
+    <div class="callout-grid">
+      <div class="callout-item"><i data-lucide="user-plus"></i> Multi-party sequential approvals</div>
+      <div class="callout-item"><i data-lucide="bell"></i> Automated deadline reminders</div>
+      <div class="callout-item"><i data-lucide="git-merge"></i> Conditional routing based on contract value</div>
+      <div class="callout-item"><i data-lucide="link"></i> Integration with HR, ERP, and procurement systems</div>
+      <div class="callout-item"><i data-lucide="shield-check"></i> Audit-ready workflow instance logs</div>
+      <div class="callout-item"><i data-lucide="zap"></i> No-code workflow builder in DocuSign Admin</div>
+    </div>
+  </div>
+</div>
+
+<!-- Trigger Modal -->
+<div id="trigger-modal" class="modal-overlay" style="display:none">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Trigger Workflow</h3>
+      <button id="close-modal" class="modal-close"><i data-lucide="x"></i></button>
+    </div>
+    <div class="modal-body">
+      <p>Workflow: <strong id="modal-wf-name"></strong></p>
+      <p class="muted">Enter the initial payload to trigger this workflow instance.</p>
+      <div class="form-group">
+        <label class="form-label">Initiating Party Name</label>
+        <input type="text" id="trigger-name" class="form-input" placeholder="e.g. Department of Technology" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Reference / Contract Number</label>
+        <input type="text" id="trigger-ref" class="form-input" placeholder="e.g. CONTRACT-2026-0421" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="close-modal-2">Cancel</button>
+      <button class="btn btn-primary" id="confirm-trigger">
+        <i data-lucide="play"></i> Trigger
+      </button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('.trigger-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    document.getElementById('modal-wf-name').textContent = this.dataset.name;
+    document.getElementById('trigger-modal').style.display = 'flex';
+    lucide.createIcons();
+  });
+});
+
+['close-modal', 'close-modal-2'].forEach(id => {
+  document.getElementById(id)?.addEventListener('click', () => {
+    document.getElementById('trigger-modal').style.display = 'none';
+  });
+});
+
+document.getElementById('confirm-trigger').addEventListener('click', function() {
+  this.innerHTML = '<i data-lucide="check-circle"></i> Triggered (Demo)';
+  this.disabled = true;
+  lucide.createIcons();
+  setTimeout(() => {
+    document.getElementById('trigger-modal').style.display = 'none';
+    this.innerHTML = '<i data-lucide="play"></i> Trigger';
+    this.disabled = false;
+    lucide.createIcons();
+  }, 1500);
+});
+</script>
+{% endblock %}

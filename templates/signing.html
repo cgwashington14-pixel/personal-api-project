@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% block title %}Embedded Signing{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Embedded Signing</h1>
+    <p class="page-subtitle">Generate a live signing experience directly inside this portal — no email required.</p>
+  </div>
+</div>
+
+<div class="signing-layout">
+
+  <!-- Use Case Selector -->
+  <div class="card signing-selector">
+    <div class="card-header">
+      <h2 class="card-title">Select a Document</h2>
+      <p class="card-desc">Choose a government contract template to sign.</p>
+    </div>
+    <div class="template-picker">
+      {% for key, tmpl in templates.items() %}
+      <label class="tmpl-option" data-key="{{ key }}">
+        <input type="radio" name="template_key" value="{{ key }}" {% if loop.first %}checked{% endif %} />
+        <div class="tmpl-card">
+          <div class="tmpl-icon bg-{{ loop.cycle('blue', 'teal', 'amber', 'purple', 'red') }}">
+            <i data-lucide="{{ tmpl.icon }}"></i>
+          </div>
+          <div class="tmpl-info">
+            <div class="tmpl-name">{{ tmpl.name }}</div>
+            <div class="tmpl-use-case">{{ tmpl.use_case }}</div>
+            <div class="tmpl-scenario">{{ tmpl.gov_scenario }}</div>
+          </div>
+          <div class="tmpl-check"><i data-lucide="check-circle"></i></div>
+        </div>
+      </label>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Signer Form -->
+  <div class="card signing-form-card">
+    <div class="card-header">
+      <h2 class="card-title">Signer Information</h2>
+      <p class="card-desc">Enter your name and email to initiate signing.</p>
+    </div>
+    <form id="signing-form" class="form-stack">
+      <div class="form-group">
+        <label class="form-label" for="signer_name">Full Name</label>
+        <input type="text" id="signer_name" name="signer_name" class="form-input"
+               placeholder="e.g. Jane Martinez" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="signer_email">Email Address</label>
+        <input type="email" id="signer_email" name="signer_email" class="form-input"
+               placeholder="jane.martinez@state.gov" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Document</label>
+        <div id="selected-template-display" class="selected-display">
+          <i data-lucide="file-text"></i>
+          <span id="selected-template-name">Non-Disclosure Agreement</span>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full" id="initiate-btn">
+        <i data-lucide="pen-line"></i>
+        Launch Signing Experience
+      </button>
+      <p class="form-note">
+        The document will open in an embedded signing session below. After signing, you'll be returned to this portal.
+      </p>
+    </form>
+  </div>
+
+</div>
+
+<!-- Embedded Signing Frame -->
+<div id="signing-frame-container" class="signing-frame-wrapper" style="display:none">
+  <div class="signing-frame-header">
+    <div class="signing-frame-title">
+      <i data-lucide="shield-check"></i>
+      Live DocuSign Signing Session
+    </div>
+    <button class="btn btn-ghost btn-sm" id="close-frame-btn">
+      <i data-lucide="x"></i> Close
+    </button>
+  </div>
+  <iframe id="signing-iframe" src="" allow="same-origin" class="signing-iframe"></iframe>
+</div>
+
+<!-- Demo mode notice -->
+{% if config.DEMO_MODE %}
+<div class="alert alert-info mt-4">
+  <i data-lucide="info"></i>
+  <div>
+    <strong>Demo Mode:</strong> Signing sessions are simulated. Configure DocuSign OAuth credentials to enable live embedded signing.
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const templates = {{ templates | tojson }};
+
+// Update selected template display
+document.querySelectorAll('input[name="template_key"]').forEach(radio => {
+  radio.addEventListener('change', function() {
+    const tmpl = templates[this.value];
+    if (tmpl) {
+      document.getElementById('selected-template-name').textContent = tmpl.name;
+    }
+    document.querySelectorAll('.tmpl-option').forEach(el => el.classList.remove('selected'));
+    this.closest('.tmpl-option').classList.add('selected');
+  });
+});
+// Mark first as selected
+document.querySelector('.tmpl-option')?.classList.add('selected');
+
+// Form submit
+document.getElementById('signing-form').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const btn = document.getElementById('initiate-btn');
+  const selectedKey = document.querySelector('input[name="template_key"]:checked')?.value;
+  const signerName  = document.getElementById('signer_name').value;
+  const signerEmail = document.getElementById('signer_email').value;
+
+  btn.disabled = true;
+  btn.innerHTML = '<i data-lucide="loader-2" class="spin"></i> Generating session…';
+  lucide.createIcons();
+
+  const formData = new FormData();
+  formData.append('template_key', selectedKey);
+  formData.append('signer_name', signerName);
+  formData.append('signer_email', signerEmail);
+
+  try {
+    const resp = await fetch('/signing/initiate', { method: 'POST', body: formData });
+    const data = await resp.json();
+
+    if (data.error) {
+      showError(data.error);
+      return;
+    }
+
+    if (data.demo) {
+      showDemoSigning(data.template, signerName);
+      return;
+    }
+
+    if (data.signing_url) {
+      openSigningFrame(data.signing_url);
+    }
+  } catch(err) {
+    showError('Failed to initiate signing session: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i data-lucide="pen-line"></i> Launch Signing Experience';
+    lucide.createIcons();
+  }
+});
+
+function openSigningFrame(url) {
+  const container = document.getElementById('signing-frame-container');
+  const iframe    = document.getElementById('signing-iframe');
+  iframe.src = url;
+  container.style.display = 'block';
+  container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function showDemoSigning(templateName, signerName) {
+  const container = document.getElementById('signing-frame-container');
+  const iframe    = document.getElementById('signing-iframe');
+  // Load DocuSign demo signing simulation
+  iframe.src = 'about:blank';
+  container.style.display = 'block';
+
+  const demoHtml = `
+    <!DOCTYPE html><html><head>
+    <style>
+      body { font-family: 'Inter', sans-serif; display:flex; align-items:center; justify-content:center; min-height:100vh; background:#f4f6f8; margin:0; }
+      .card { background:white; border-radius:12px; padding:48px; max-width:480px; width:100%; box-shadow:0 4px 24px rgba(0,0,0,.08); text-align:center; }
+      .logo { width:48px; height:48px; background:#26A8E0; border-radius:10px; display:flex; align-items:center; justify-content:center; margin:0 auto 24px; }
+      h2 { color:#1B2631; margin:0 0 8px; font-size:20px; }
+      p { color:#5D6D7E; font-size:14px; margin:0 0 32px; }
+      .doc-preview { background:#F8F9FA; border:2px dashed #D5D8DC; border-radius:8px; padding:32px; margin:0 0 24px; }
+      .doc-icon { font-size:48px; margin-bottom:12px; }
+      .doc-name { font-size:15px; font-weight:600; color:#1B2631; }
+      .sign-btn { background:#26A8E0; color:white; border:none; padding:14px 32px; border-radius:8px; font-size:15px; font-weight:600; cursor:pointer; width:100%; }
+      .sign-btn:hover { background:#1a8fc0; }
+      .badge { background:#E8F5E9; color:#27AE60; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:600; display:inline-block; margin-bottom:16px; }
+    </style></head><body>
+    <div class="card">
+      <div class="logo">
+        <svg width="28" height="20" viewBox="0 0 28 20" fill="none"><path d="M2 10h24M2 4h24M2 16h16" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>
+      </div>
+      <div class="badge">Demo Session</div>
+      <h2>${templateName}</h2>
+      <p>Please review and sign the document below, ${signerName}.</p>
+      <div class="doc-preview">
+        <div class="doc-icon">📄</div>
+        <div class="doc-name">${templateName}</div>
+      </div>
+      <button class="sign-btn" onclick="window.parent.location.href='/signing/complete?event=signing_complete'">
+        Click to Sign → (Demo)
+      </button>
+    </div>
+    </body></html>`;
+
+  setTimeout(() => {
+    const doc = iframe.contentDocument || iframe.contentWindow.document;
+    doc.open(); doc.write(demoHtml); doc.close();
+    container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 100);
+}
+
+function showError(msg) {
+  const alert = document.createElement('div');
+  alert.className = 'alert alert-error mt-4';
+  alert.innerHTML = `<strong>Error:</strong> ${msg}`;
+  document.querySelector('.signing-layout').insertAdjacentElement('afterend', alert);
+  setTimeout(() => alert.remove(), 6000);
+}
+
+document.getElementById('close-frame-btn').addEventListener('click', () => {
+  document.getElementById('signing-frame-container').style.display = 'none';
+  document.getElementById('signing-iframe').src = '';
+});
+</script>
+{% endblock %}

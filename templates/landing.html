@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StateConnect — DocuSign API Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body class="landing-body">
+
+  <div class="landing-page">
+    <!-- Hero -->
+    <header class="landing-nav">
+      <div class="landing-logo">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+          <rect width="32" height="32" rx="7" fill="#26A8E0"/>
+          <path d="M8 16h16M8 10h16M8 22h10" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <span>StateConnect</span>
+      </div>
+      <div class="landing-nav-links">
+        <span class="nav-tag">Powered by DocuSign</span>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="hero-content">
+        <div class="hero-eyebrow">
+          <span class="eyebrow-dot"></span>
+          State Government Agreement Platform
+        </div>
+        <h1 class="hero-title">
+          Sign, manage, and automate<br/>
+          <span class="hero-accent">government agreements</span><br/>
+          at scale.
+        </h1>
+        <p class="hero-description">
+          A unified portal for state agencies to issue contracts, capture signatures,
+          manage vendor agreements, and automate procurement workflows — all powered
+          by DocuSign's full API stack.
+        </p>
+        <div class="hero-actions">
+          {% if authenticated %}
+          <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary btn-lg">
+            Go to Dashboard
+            <i data-lucide="arrow-right"></i>
+          </a>
+          {% else %}
+          <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-lg">
+            Connect with DocuSign
+            <i data-lucide="arrow-right"></i>
+          </a>
+          {% endif %}
+          <a href="{{ url_for('auth.login') }}?demo=true" class="btn btn-ghost btn-lg" id="demo-mode-btn">
+            Try Demo Mode
+          </a>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <div class="feature-grid">
+          <div class="feature-card fc-blue">
+            <i data-lucide="pen-line"></i>
+            <h3>Embedded Signing</h3>
+            <p>Sign documents inline — no redirects, no context switching.</p>
+          </div>
+          <div class="feature-card fc-teal">
+            <i data-lucide="file-search"></i>
+            <h3>Agreement Manager</h3>
+            <p>AI-extracted metadata, renewal dates, and risk flags across your contract portfolio.</p>
+          </div>
+          <div class="feature-card fc-navy">
+            <i data-lucide="git-branch"></i>
+            <h3>Maestro Workflows</h3>
+            <p>Automated multi-step approval chains for procurement and HR.</p>
+          </div>
+          <div class="feature-card fc-amber">
+            <i data-lucide="bar-chart-2"></i>
+            <h3>Reports & Analytics</h3>
+            <p>Completion rates, cycle times, and signature velocity at a glance.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Use Cases -->
+    <section class="use-cases-section">
+      <div class="section-header">
+        <h2>Built for state government workflows</h2>
+        <p>Pre-configured with templates and scenarios for the most common agency agreement needs.</p>
+      </div>
+      <div class="use-cases-grid">
+        <div class="uc-card">
+          <div class="uc-icon" style="background:#EBF5FB"><i data-lucide="shield" style="color:#26A8E0"></i></div>
+          <h4>Vendor NDAs</h4>
+          <p>Auto-send NDAs to IT vendors before sharing sensitive state data.</p>
+        </div>
+        <div class="uc-card">
+          <div class="uc-icon" style="background:#E8F8F5"><i data-lucide="file-text" style="color:#1ABC9C"></i></div>
+          <h4>IT Procurement MSAs</h4>
+          <p>Route Master Service Agreements through legal, procurement, and CIO approval.</p>
+        </div>
+        <div class="uc-card">
+          <div class="uc-icon" style="background:#FEF9E7"><i data-lucide="user-check" style="color:#F39C12"></i></div>
+          <h4>Employee Onboarding</h4>
+          <p>Digitize offer letters, benefits enrollment, and policy acknowledgments.</p>
+        </div>
+        <div class="uc-card">
+          <div class="uc-icon" style="background:#F4ECF7"><i data-lucide="landmark" style="color:#8E44AD"></i></div>
+          <h4>Grant Agreements</h4>
+          <p>Execute multi-party grant agreements with automated routing and reminders.</p>
+        </div>
+        <div class="uc-card">
+          <div class="uc-icon" style="background:#FDEDEC"><i data-lucide="handshake" style="color:#E74C3C"></i></div>
+          <h4>Inter-Agency MOUs</h4>
+          <p>Manage memorandums of understanding with parallel signing flows.</p>
+        </div>
+        <div class="uc-card">
+          <div class="uc-icon" style="background:#EBF5FB"><i data-lucide="clipboard-check" style="color:#2980B9"></i></div>
+          <h4>Permit Applications</h4>
+          <p>Collect applicant signatures on digital permit and license forms.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="landing-footer">
+      <p>Built with the <strong>DocuSign eSign, Navigator, and Maestro APIs</strong> · Demo account: Fontara</p>
+    </footer>
+  </div>
+
+  <script>
+    // Demo mode button wires to /auth/login and sets demo session server-side
+    document.getElementById('demo-mode-btn')?.addEventListener('click', function(e) {
+      e.preventDefault();
+      window.location.href = '/auth/login';
+    });
+  </script>
+  <script>lucide.createIcons();</script>
+</body>
+</html>

@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Dashboard</h1>
+    <p class="page-subtitle">Welcome back, {{ user_name.split()[0] }}. Here's your agreement activity.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('signing.index') }}" class="btn btn-primary">
+      <i data-lucide="pen-line"></i> New Signing
+    </a>
+  </div>
+</div>
+
+<!-- Stats Row -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon bg-blue"><i data-lucide="send"></i></div>
+    <div class="stat-body">
+      <div class="stat-value" id="stat-total">{{ stats.total }}</div>
+      <div class="stat-label">Total Envelopes</div>
+      <div class="stat-trend up">This year</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon bg-green"><i data-lucide="check-circle"></i></div>
+    <div class="stat-body">
+      <div class="stat-value">{{ stats.completed }}</div>
+      <div class="stat-label">Completed</div>
+      <div class="stat-trend up">{{ stats.completion_rate }}% rate</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon bg-amber"><i data-lucide="clock"></i></div>
+    <div class="stat-body">
+      <div class="stat-value">{{ stats.sent }}</div>
+      <div class="stat-label">Awaiting Signature</div>
+      <div class="stat-trend neutral">In progress</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon bg-red"><i data-lucide="x-circle"></i></div>
+    <div class="stat-body">
+      <div class="stat-value">{{ stats.declined }}</div>
+      <div class="stat-label">Declined / Voided</div>
+      <div class="stat-trend neutral">Needs review</div>
+    </div>
+  </div>
+</div>
+
+<!-- Main content -->
+<div class="dashboard-grid">
+
+  <!-- Recent Envelopes -->
+  <div class="card col-span-2">
+    <div class="card-header">
+      <h2 class="card-title">Recent Envelopes</h2>
+      <a href="{{ url_for('reports.index') }}" class="card-link">View all <i data-lucide="arrow-right"></i></a>
+    </div>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Subject</th>
+            <th>Status</th>
+            <th>Sender</th>
+            <th>Last Updated</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for env in envelopes %}
+          <tr>
+            <td class="subject-cell">
+              <i data-lucide="file-text" class="row-icon"></i>
+              <span>{{ env.get('emailSubject') or env.get('subject', 'Untitled') }}</span>
+            </td>
+            <td>
+              <span class="status-badge status-{{ env.get('status', 'created') }}">
+                {{ env.get('status', 'created')|title }}
+              </span>
+            </td>
+            <td class="muted">{{ env.get('senderName', '—') }}</td>
+            <td class="muted">{{ (env.get('statusChangedDateTime') or env.get('lastModifiedDateTime') or '')[:10] }}</td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="4" class="empty-row">No envelopes found. <a href="{{ url_for('signing.index') }}">Create one →</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Quick Actions</h2>
+    </div>
+    <div class="quick-actions">
+      <a href="{{ url_for('signing.index') }}" class="qa-item">
+        <div class="qa-icon bg-blue"><i data-lucide="pen-line"></i></div>
+        <div>
+          <div class="qa-label">Embedded Signing</div>
+          <div class="qa-desc">Sign a document inline in the portal</div>
+        </div>
+        <i data-lucide="chevron-right" class="qa-arrow"></i>
+      </a>
+      <a href="{{ url_for('templates.index') }}" class="qa-item">
+        <div class="qa-icon bg-teal"><i data-lucide="layout-template"></i></div>
+        <div>
+          <div class="qa-label">Send Template</div>
+          <div class="qa-desc">Send a contract to a recipient</div>
+        </div>
+        <i data-lucide="chevron-right" class="qa-arrow"></i>
+      </a>
+      <a href="{{ url_for('agreements.index') }}" class="qa-item">
+        <div class="qa-icon bg-purple"><i data-lucide="file-search"></i></div>
+        <div>
+          <div class="qa-label">Agreement Manager</div>
+          <div class="qa-desc">Browse Navigator extractions</div>
+        </div>
+        <i data-lucide="chevron-right" class="qa-arrow"></i>
+      </a>
+      <a href="{{ url_for('workflows.index') }}" class="qa-item">
+        <div class="qa-icon bg-amber"><i data-lucide="git-branch"></i></div>
+        <div>
+          <div class="qa-label">Maestro Workflows</div>
+          <div class="qa-desc">View and trigger workflows</div>
+        </div>
+        <i data-lucide="chevron-right" class="qa-arrow"></i>
+      </a>
+    </div>
+  </div>
+
+  <!-- Monthly Chart -->
+  <div class="card col-span-2">
+    <div class="card-header">
+      <h2 class="card-title">Monthly Activity</h2>
+    </div>
+    <canvas id="monthly-chart" height="90"></canvas>
+  </div>
+
+  <!-- Account Info -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Account</h2>
+    </div>
+    <div class="info-list">
+      <div class="info-row">
+        <span class="info-label">Account Name</span>
+        <span class="info-value">Fontara</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Account ID</span>
+        <span class="info-value mono">{{ config.DS_ACCOUNT_ID[:8] }}…</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">API Endpoint</span>
+        <span class="info-value mono">na3.docusign.net</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Templates</span>
+        <span class="info-value">{{ config.TEMPLATES|length }}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">eSign API</span>
+        <span class="info-value"><span class="dot green"></span> Active</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Navigator API</span>
+        <span class="info-value"><span class="dot amber"></span> Plan Add-on</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Maestro API</span>
+        <span class="info-value"><span class="dot amber"></span> Plan Add-on</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+  const monthly = {{ stats.monthly | tojson }};
+  const labels = Object.keys(monthly);
+  const completed = labels.map(k => monthly[k].completed);
+  const sent = labels.map(k => monthly[k].sent);
+  const other = labels.map(k => monthly[k].other);
+
+  new Chart(document.getElementById('monthly-chart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Completed', data: completed, backgroundColor: '#27AE60', borderRadius: 4 },
+        { label: 'Awaiting', data: sent, backgroundColor: '#F39C12', borderRadius: 4 },
+        { label: 'Other', data: other, backgroundColor: '#BDC3C7', borderRadius: 4 },
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'bottom' } },
+      scales: {
+        x: { stacked: true, grid: { display: false } },
+        y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1 } }
+      }
+    }
+  });
+</script>
+{% endblock %}

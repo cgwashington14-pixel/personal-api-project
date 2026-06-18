@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Agreement Manager{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Agreement Manager</h1>
+    <p class="page-subtitle">AI-extracted provisions, parties, and dates from your contract portfolio — powered by DocuSign Navigator.</p>
+  </div>
+  <div class="page-actions">
+    <span class="api-badge">
+      <i data-lucide="cpu"></i> Navigator API
+    </span>
+  </div>
+</div>
+
+{% if is_demo_fallback %}
+<div class="alert alert-info mb-4">
+  <i data-lucide="info"></i>
+  <div>
+    <strong>Navigator Add-on Required</strong> — The Navigator API requires the Agreement Manager plan item to be enabled on your DocuSign account.
+    The data below is representative sample data to illustrate the feature.
+    <a href="https://www.docusign.com/products/navigator" target="_blank" class="alert-link">Learn more →</a>
+  </div>
+</div>
+{% endif %}
+
+<!-- Summary cards -->
+<div class="stats-grid mb-4">
+  <div class="stat-card">
+    <div class="stat-icon bg-blue"><i data-lucide="files"></i></div>
+    <div class="stat-body">
+      <div class="stat-value">{{ agreements|length }}</div>
+      <div class="stat-label">Total Agreements</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon bg-green"><i data-lucide="check-circle"></i></div>
+    <div class="stat-body">
+      <div class="stat-value">{{ agreements|selectattr('status', 'equalto', 'COMPLETE')|list|length }}</div>
+      <div class="stat-label">Executed</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon bg-amber"><i data-lucide="clock"></i></div>
+    <div class="stat-body">
+      <div class="stat-value">{{ agreements|selectattr('status', 'equalto', 'PENDING')|list|length }}</div>
+      <div class="stat-label">Pending Review</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon bg-teal"><i data-lucide="refresh-cw"></i></div>
+    <div class="stat-body">
+      <div class="stat-value">{{ agreements|selectattr('provisions', 'defined')|list|length }}</div>
+      <div class="stat-label">With Provisions</div>
+    </div>
+  </div>
+</div>
+
+<!-- Agreements Table -->
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Contract Portfolio</h2>
+  </div>
+  <div class="table-wrapper">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Agreement</th>
+          <th>Type</th>
+          <th>Status</th>
+          <th>Effective Date</th>
+          <th>Expiration</th>
+          <th>Value</th>
+          <th>Renewal</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for agr in agreements %}
+        {% set prov = agr.get('provisions', {}) %}
+        <tr>
+          <td class="subject-cell">
+            <i data-lucide="file-text" class="row-icon"></i>
+            <div>
+              <div class="fw-600">{{ agr.get('title', 'Untitled') }}</div>
+              {% if agr.get('parties') %}
+              <div class="muted small">{{ agr.parties[0].get('name_in_agreement', '') }}</div>
+              {% endif %}
+            </div>
+          </td>
+          <td><span class="type-badge">{{ agr.get('type', '—') }}</span></td>
+          <td><span class="status-badge status-{{ agr.get('status', 'PENDING')|lower }}">{{ agr.get('status', 'PENDING') }}</span></td>
+          <td class="muted">{{ prov.get('effective_date') or '—' }}</td>
+          <td class="muted">{{ prov.get('expiration_date') or '—' }}</td>
+          <td class="muted">
+            {% if prov.get('total_value') %}
+              ${{ "{:,.0f}".format(prov.total_value) }}
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            {% if prov.get('renewal_type') and prov.renewal_type != 'NONE' %}
+            <span class="renewal-badge">{{ prov.renewal_type|replace('_', ' ')|title }}</span>
+            {% else %}
+            <span class="muted">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="empty-row">No agreements found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Navigator Capability Callout -->
+<div class="feature-callout mt-4">
+  <div class="callout-icon bg-blue"><i data-lucide="cpu"></i></div>
+  <div class="callout-content">
+    <h3>What DocuSign Navigator extracts automatically</h3>
+    <div class="callout-grid">
+      <div class="callout-item"><i data-lucide="calendar"></i> Effective & expiration dates</div>
+      <div class="callout-item"><i data-lucide="users"></i> Parties & signatories</div>
+      <div class="callout-item"><i data-lucide="dollar-sign"></i> Contract value & payment terms</div>
+      <div class="callout-item"><i data-lucide="refresh-cw"></i> Renewal type & notice dates</div>
+      <div class="callout-item"><i data-lucide="shield"></i> Liability & indemnification clauses</div>
+      <div class="callout-item"><i data-lucide="tag"></i> Agreement type classification</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

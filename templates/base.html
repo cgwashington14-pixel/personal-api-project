@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}StateConnect{% endblock %} — DocuSign Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+  <div class="app-layout">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-mark">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <rect width="28" height="28" rx="6" fill="#26A8E0"/>
+            <path d="M7 14h14M7 9h14M7 19h9" stroke="white" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">StateConnect</div>
+          <div class="brand-sub">DocuSign Portal</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Overview</div>
+        <a href="{{ url_for('dashboard.index') }}" class="nav-item {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+          <i data-lucide="layout-dashboard"></i><span>Dashboard</span>
+        </a>
+
+        <div class="nav-section-label">eSign</div>
+        <a href="{{ url_for('signing.index') }}" class="nav-item {% if request.blueprint == 'signing' %}active{% endif %}">
+          <i data-lucide="pen-line"></i><span>Embedded Signing</span>
+        </a>
+        <a href="{{ url_for('templates.index') }}" class="nav-item {% if request.blueprint == 'templates' %}active{% endif %}">
+          <i data-lucide="layout-template"></i><span>Send Templates</span>
+        </a>
+
+        <div class="nav-section-label">Intelligence</div>
+        <a href="{{ url_for('agreements.index') }}" class="nav-item {% if request.blueprint == 'agreements' %}active{% endif %}">
+          <i data-lucide="file-search"></i><span>Agreement Manager</span>
+          <span class="nav-badge">Navigator</span>
+        </a>
+        <a href="{{ url_for('workflows.index') }}" class="nav-item {% if request.blueprint == 'workflows' %}active{% endif %}">
+          <i data-lucide="git-branch"></i><span>Workflows</span>
+          <span class="nav-badge">Maestro</span>
+        </a>
+
+        <div class="nav-section-label">Analytics</div>
+        <a href="{{ url_for('reports.index') }}" class="nav-item {% if request.blueprint == 'reports' %}active{% endif %}">
+          <i data-lucide="bar-chart-2"></i><span>Reports</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-info">
+          <div class="user-avatar">{{ session.get('ds_user_name', 'U')[0] }}</div>
+          <div class="user-details">
+            <div class="user-name">{{ session.get('ds_user_name', 'User') }}</div>
+            <div class="user-email">{{ session.get('ds_user_email', '') }}</div>
+          </div>
+        </div>
+        <a href="{{ url_for('auth.logout') }}" class="logout-btn" title="Sign out">
+          <i data-lucide="log-out"></i>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div class="page-inner">
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+
+  {% block scripts %}{% endblock %}
+  <script>lucide.createIcons();</script>
+</body>
+</html>
